@@ -1,0 +1,25 @@
+# Variables de entorno y secretos
+.env
+.env.*
+!.env.example
+
+# Go
+*.exe
+*.test
+/vendor/
+
+# Flutter / Dart
+.dart_tool/
+.packages
+.pub-cache/
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+
+# IDE
+.vscode/
+.idea/
+
+# Sistema operativo
+Thumbs.db
+.DS_Store
