@@ -20,7 +20,8 @@ class _ClientesScreenState extends State<ClientesScreen> {
   int seconds = 0;
   Timer? timer;
 
-  // Iniciar o detener el temporizador
+  // Iniciar o detener el temporizador.
+  // Por ahora es una simulación, todavía no graba audio.
   void toggleRecording() {
     if (isRecording) {
       timer?.cancel();
@@ -72,33 +73,44 @@ class _ClientesScreenState extends State<ClientesScreen> {
         child: Column(
           children: [
             // =================================
-            // BARRA SUPERIOR
+            // BARRA SUPERIOR TECSYS
             // =================================
             Container(
-              height: 68,
+              height: 86,
               width: double.infinity,
               padding: const EdgeInsets.symmetric(
-                horizontal: 16,
+                horizontal: 18,
               ),
               color: const Color(0xFF0A1928),
               child: Row(
                 children: [
-                  // Espacio reservado para el logo PNG
-                  const SizedBox(
-                    width: 90,
-                    height: 45,
+                  // Logo horizontal TECSYS
+                  SizedBox(
+                    width: 145,
+                    height: 60,
+                    child: Image.asset(
+                      'assets/images/Logo Tecsys_Header.png',
+                      fit: BoxFit.contain,
+                      errorBuilder: (context, error, stackTrace) {
+                        return const Icon(
+                          Icons.broken_image_outlined,
+                          color: Colors.white,
+                          size: 28,
+                        );
+                      },
+                    ),
                   ),
 
-                  const SizedBox(width: 12),
+                  const SizedBox(width: 14),
 
                   // Separador
                   Container(
                     width: 1,
-                    height: 30,
+                    height: 42,
                     color: const Color(0xFF526477),
                   ),
 
-                  const SizedBox(width: 12),
+                  const SizedBox(width: 14),
 
                   // Nombre dinámico de la privada
                   Expanded(
@@ -108,7 +120,8 @@ class _ClientesScreenState extends State<ClientesScreen> {
                       maxLines: 1,
                       style: const TextStyle(
                         color: Colors.white,
-                        fontSize: 12,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w500,
                       ),
                     ),
                   ),
@@ -116,17 +129,18 @@ class _ClientesScreenState extends State<ClientesScreen> {
                   // Configuración
                   IconButton(
                     onPressed: () {
-                    Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                   builder: (context) => const ConfiguracionScreen(),
-                    ),
-                   );
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) =>
+                              const ConfiguracionScreen(),
+                        ),
+                      );
                     },
                     icon: const Icon(
                       Icons.settings_outlined,
                       color: Colors.white,
-                      size: 22,
+                      size: 23,
                     ),
                     style: IconButton.styleFrom(
                       backgroundColor: const Color(0xFF1B2D40),
@@ -171,36 +185,98 @@ class _ClientesScreenState extends State<ClientesScreen> {
                         const Spacer(),
 
                         // =================================
-                        // BOTÓN ROJO SIN ICONOS
+                        // BOTÓN DE GRABACIÓN
                         // =================================
-                        GestureDetector(
-                          onTap: toggleRecording,
-                          child: AnimatedContainer(
-                            duration: const Duration(
-                              milliseconds: 250,
-                            ),
-                            width: buttonSize,
-                            height: buttonSize,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: const Color(0xFFFCE9E7),
-                              border: Border.all(
-                                color: const Color(0xFF292929),
-                                width: 2.5,
-                              ),
-                            ),
-                            padding: const EdgeInsets.all(9),
-                            child: Container(
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: const Color(0xFFE53935),
-                                border: Border.all(
-                                  color: Colors.white,
-                                  width: 4,
+                        Stack(
+                          alignment: Alignment.center,
+                          children: [
+                            GestureDetector(
+                              onTap: toggleRecording,
+                              child: AnimatedContainer(
+                                duration: const Duration(
+                                  milliseconds: 250,
+                                ),
+                                width: buttonSize,
+                                height: buttonSize,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: const Color(0xFFFCE9E7),
+                                  border: Border.all(
+                                    color: const Color(0xFF292929),
+                                    width: 2.5,
+                                  ),
+                                ),
+                                padding: const EdgeInsets.all(9),
+                                child: AnimatedContainer(
+                                  duration: const Duration(
+                                    milliseconds: 250,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: const Color(0xFFE53935),
+                                    border: Border.all(
+                                      color: Colors.white,
+                                      width: 4,
+                                    ),
+                                  ),
+                                  child: Center(
+                                    child: AnimatedContainer(
+                                      duration: const Duration(
+                                        milliseconds: 250,
+                                      ),
+                                      width: isRecording ? 48 : 0,
+                                      height: isRecording ? 48 : 0,
+                                      decoration: BoxDecoration(
+                                        color: Colors.white,
+                                        borderRadius:
+                                            BorderRadius.circular(
+                                          isRecording ? 8 : 24,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
                                 ),
                               ),
                             ),
-                          ),
+
+                            // Indicador REC
+                            if (isRecording)
+                              Positioned(
+                                top: 12,
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 5,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFF292929),
+                                    borderRadius: BorderRadius.circular(20),
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Container(
+                                        width: 7,
+                                        height: 7,
+                                        decoration: const BoxDecoration(
+                                          color: Color(0xFFE53935),
+                                          shape: BoxShape.circle,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 5),
+                                      const Text(
+                                        'REC',
+                                        style: TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                          ],
                         ),
 
                         const Spacer(),
