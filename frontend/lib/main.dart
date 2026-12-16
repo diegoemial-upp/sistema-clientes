@@ -1,8 +1,10 @@
 
 import 'package:material_ui/material_ui.dart';
-import 'features/clientes/screens/clientes_screen.dart';
+
+import 'features/configuracion/screens/configuracion_inicial_screen.dart';
 
 void main() {
+  WidgetsFlutterBinding.ensureInitialized();
   runApp(const MyApp());
 }
 
@@ -14,6 +16,7 @@ class MyApp extends StatelessWidget {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'Sistema de Clientes',
+
       theme: ThemeData(
         useMaterial3: true,
         scaffoldBackgroundColor: Colors.white,
@@ -21,9 +24,8 @@ class MyApp extends StatelessWidget {
           seedColor: const Color(0xFFE53935),
         ),
       ),
-      home: const ClientesScreen(
-        nombrePrivada: 'Madera',
-      ),
+
+      home: const ConfiguracionInicialScreen(),
     );
   }
 }

@@ -1,13 +1,50 @@
 
 import 'package:material_ui/material_ui.dart';
+import '../../../services/configuracion_service.dart';
 
-class DireccionTab extends StatelessWidget {
+class DireccionTab extends StatefulWidget {
   const DireccionTab({super.key});
 
-  static const Color navy = Color(0xFF0A1928);
+  @override
+  State<DireccionTab> createState() => _DireccionTabState();
+}
+
+class _DireccionTabState extends State<DireccionTab> {
+  String privada = '';
+  String casa = '';
+  String codigoPostal = '';
+
+  bool cargando = true;
+
+  @override
+  void initState() {
+    super.initState();
+    cargarDireccion();
+  }
+
+  Future<void> cargarDireccion() async {
+    final datos = await Future.wait([
+      ConfiguracionService.obtenerDato('privada'),
+      ConfiguracionService.obtenerDato('numero_casa'),
+      ConfiguracionService.obtenerDato('codigo_postal'),
+    ]);
+
+    if (!mounted) return;
+
+    setState(() {
+      privada = datos[0] ?? '';
+      casa = datos[1] ?? '';
+      codigoPostal = datos[2] ?? '';
+      cargando = false;
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
+    if (cargando) {
+      return const Center(child: CircularProgressIndicator());
+    }
+
     return SingleChildScrollView(
       padding: const EdgeInsets.all(22),
       child: Column(
@@ -16,37 +53,26 @@ class DireccionTab extends StatelessWidget {
           const Text(
             'Tu casa',
             style: TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.w600,
-              color: navy,
+              fontSize: 20,
+              fontWeight: FontWeight.bold,
+              color: Color(0xFF263445),
             ),
           ),
 
-          const SizedBox(height: 26),
+          const SizedBox(height: 25),
 
           _buildLabel('Privada'),
-
-          TextField(
-            decoration: _decoration('Nombre de la privada'),
-          ),
+          _buildField(privada),
 
           const SizedBox(height: 22),
 
           _buildLabel('No. de casa'),
-
-          TextField(
-            decoration: _decoration('Número de casa'),
-          ),
+          _buildField(casa),
 
           const SizedBox(height: 22),
 
           _buildLabel('C.P.'),
-
-          TextField(
-            keyboardType: TextInputType.number,
-            maxLength: 5,
-            decoration: _decoration('Código postal'),
-          ),
+          _buildField(codigoPostal),
         ],
       ),
     );
@@ -54,31 +80,33 @@ class DireccionTab extends StatelessWidget {
 
   Widget _buildLabel(String label) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 9),
+      padding: const EdgeInsets.only(bottom: 8),
       child: Text(
         label,
         style: const TextStyle(
           fontSize: 15,
           fontWeight: FontWeight.w600,
-          color: navy,
+          color: Color(0xFF263445),
         ),
       ),
     );
   }
 
-  InputDecoration _decoration(String hint) {
-    return InputDecoration(
-      hintText: hint,
-      filled: true,
-      fillColor: const Color(0xFFF5F6F8),
-      counterText: '',
-      contentPadding: const EdgeInsets.symmetric(
-        horizontal: 13,
-        vertical: 13,
-      ),
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(7),
-        borderSide: BorderSide.none,
+  Widget _buildField(String value) {
+    return TextField(
+      controller: TextEditingController(text: value),
+      readOnly: true,
+      decoration: InputDecoration(
+        filled: true,
+        fillColor: const Color(0xFFF5F6F8),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 15,
+          vertical: 15,
+        ),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(9),
+          borderSide: BorderSide.none,
+        ),
       ),
     );
   }

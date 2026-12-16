@@ -1,138 +1,182 @@
 
 import 'package:material_ui/material_ui.dart';
+import '../../../services/configuracion_service.dart';
 
-class CuentaTab extends StatelessWidget {
+class CuentaTab extends StatefulWidget {
   const CuentaTab({super.key});
 
-  static const Color navy = Color(0xFF0A1928);
-  static const Color red = Color(0xFFE53935);
+  @override
+  State<CuentaTab> createState() => _CuentaTabState();
+}
+
+class _CuentaTabState extends State<CuentaTab> {
+  final telefonoController = TextEditingController();
+  final contactoController = TextEditingController();
+  final emergenciaController = TextEditingController();
+
+  bool cargando = true;
+  bool guardando = false;
+
+  @override
+  void initState() {
+    super.initState();
+    cargarDatos();
+  }
+
+  Future<void> cargarDatos() async {
+    final telefono =
+        await ConfiguracionService.obtenerDato('telefono');
+    final contacto =
+        await ConfiguracionService.obtenerDato('contacto_emergencia');
+    final emergencia =
+        await ConfiguracionService.obtenerDato('telefono_emergencia');
+
+    if (!mounted) return;
+
+    setState(() {
+      telefonoController.text = telefono ?? '';
+      contactoController.text = contacto ?? '';
+      emergenciaController.text = emergencia ?? '';
+      cargando = false;
+    });
+  }
+
+  Future<void> guardarCambios() async {
+    final telefono = telefonoController.text.trim();
+    final contacto = contactoController.text.trim();
+    final emergencia = emergenciaController.text.trim();
+
+    if (telefono.isEmpty) {
+      mostrarMensaje('El teléfono es obligatorio.');
+      return;
+    }
+
+    if ((contacto.isEmpty && emergencia.isNotEmpty) ||
+        (contacto.isNotEmpty && emergencia.isEmpty)) {
+      mostrarMensaje(
+        'Completa ambos campos del contacto de emergencia o déjalos vacíos.',
+      );
+      return;
+    }
+
+    setState(() => guardando = true);
+
+    try {
+      await ConfiguracionService.actualizarDato(
+        clave: 'telefono',
+        valor: telefono,
+      );
+
+      await ConfiguracionService.actualizarDato(
+        clave: 'contacto_emergencia',
+        valor: contacto,
+      );
+
+      await ConfiguracionService.actualizarDato(
+        clave: 'telefono_emergencia',
+        valor: emergencia,
+      );
+
+      mostrarMensaje('Los datos se actualizaron correctamente.');
+    } catch (_) {
+      mostrarMensaje('No se pudieron guardar los cambios.');
+    } finally {
+      if (mounted) {
+        setState(() => guardando = false);
+      }
+    }
+  }
+
+  void mostrarMensaje(String mensaje) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(mensaje)),
+    );
+  }
+
+  @override
+  void dispose() {
+    telefonoController.dispose();
+    contactoController.dispose();
+    emergenciaController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
+    if (cargando) {
+      return const Center(child: CircularProgressIndicator());
+    }
+
     return SingleChildScrollView(
       padding: const EdgeInsets.all(22),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Foto de perfil',
-            style: TextStyle(
-              fontSize: 17,
-              fontWeight: FontWeight.w600,
-              color: navy,
+          Center(
+            child: Column(
+              children: [
+                const CircleAvatar(
+                  radius: 48,
+                  backgroundColor: Color(0xFFE8EBEF),
+                  child: Icon(
+                    Icons.person,
+                    size: 55,
+                    color: Color(0xFF526477),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                TextButton(
+                  onPressed: () {
+                    mostrarMensaje(
+                      'La selección de fotografía estará disponible próximamente.',
+                    );
+                  },
+                  child: const Text('Cambiar fotografía'),
+                ),
+              ],
             ),
           ),
 
-          const SizedBox(height: 14),
-
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              const CircleAvatar(
-                radius: 42,
-                backgroundColor: Color(0xFFE8EBEF),
-                child: Icon(
-                  Icons.person,
-                  size: 48,
-                  color: Color(0xFF526477),
-                ),
-              ),
-
-              const SizedBox(width: 16),
-
-              Expanded(
-                child: Column(
-                  children: [
-                    CustomPaint(
-                      painter: DashedBorderPainter(),
-                      child: Container(
-                        width: double.infinity,
-                        height: 76,
-                        alignment: Alignment.center,
-                        child: const Icon(
-                          Icons.cloud_upload_outlined,
-                          size: 34,
-                          color: Color(0xFF526477),
-                        ),
-                      ),
-                    ),
-
-                    const SizedBox(height: 8),
-
-                    SizedBox(
-                      width: double.infinity,
-                      child: OutlinedButton(
-                        onPressed: () {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text(
-                                'La selección de fotografías estará disponible próximamente.',
-                              ),
-                            ),
-                          );
-                        },
-                        child: const Text('Guardar foto'),
-                      ),
-                    ),
-
-                    SizedBox(
-                      width: double.infinity,
-                      child: OutlinedButton(
-                        onPressed: () {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text(
-                                'La eliminación de fotografías estará disponible próximamente.',
-                              ),
-                            ),
-                          );
-                        },
-                        child: const Text('Quitar foto'),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-
-          const SizedBox(height: 26),
+          const SizedBox(height: 25),
 
           _buildLabel('Teléfono'),
           _buildField(
-            hint: 'Ingresa tu número telefónico',
-            keyboardType: TextInputType.phone,
+            telefonoController,
+            'Ingresa tu número telefónico',
+            keyboard: TextInputType.phone,
           ),
 
           const SizedBox(height: 22),
 
-          _buildLabel('Contacto de emergencia'),
-
-          const SizedBox(height: 4),
-
-          const Text(
-            'Nombre',
-            style: TextStyle(fontSize: 14),
-          ),
-
-          const SizedBox(height: 7),
-
+          _buildLabel('Contacto de emergencia (opcional)'),
           _buildField(
-            hint: 'Nombre del contacto',
+            contactoController,
+            'Nombre del contacto',
           ),
 
           const SizedBox(height: 14),
 
-          const Text(
-            'Teléfono',
-            style: TextStyle(fontSize: 14),
+          _buildField(
+            emergenciaController,
+            'Teléfono de emergencia',
+            keyboard: TextInputType.phone,
           ),
 
-          const SizedBox(height: 7),
+          const SizedBox(height: 28),
 
-          _buildField(
-            hint: 'Teléfono de emergencia',
-            keyboardType: TextInputType.phone,
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton(
+              onPressed: guardando ? null : guardarCambios,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFFE53935),
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(vertical: 15),
+              ),
+              child: guardando
+                  ? const CircularProgressIndicator(color: Colors.white)
+                  : const Text('Guardar cambios'),
+            ),
           ),
         ],
       ),
@@ -141,81 +185,39 @@ class CuentaTab extends StatelessWidget {
 
   Widget _buildLabel(String label) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 9),
+      padding: const EdgeInsets.only(bottom: 8),
       child: Text(
         label,
         style: const TextStyle(
           fontSize: 15,
           fontWeight: FontWeight.w600,
-          color: navy,
+          color: Color(0xFF263445),
         ),
       ),
     );
   }
 
-  Widget _buildField({
-    required String hint,
-    TextInputType keyboardType = TextInputType.text,
+  Widget _buildField(
+    TextEditingController controller,
+    String hint, {
+    TextInputType keyboard = TextInputType.text,
   }) {
     return TextField(
-      keyboardType: keyboardType,
+      controller: controller,
+      keyboardType: keyboard,
       decoration: InputDecoration(
         hintText: hint,
         filled: true,
         fillColor: const Color(0xFFF5F6F8),
         contentPadding: const EdgeInsets.symmetric(
-          horizontal: 13,
-          vertical: 13,
+          horizontal: 15,
+          vertical: 15,
         ),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(7),
+          borderRadius: BorderRadius.circular(9),
           borderSide: BorderSide.none,
         ),
       ),
     );
   }
-}
-
-class DashedBorderPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = const Color(0xFF526477)
-      ..strokeWidth = 1.5
-      ..style = PaintingStyle.stroke;
-
-    const dashWidth = 6.0;
-    const dashSpace = 5.0;
-
-    final path = Path()
-      ..addRRect(
-        RRect.fromRectAndRadius(
-          Rect.fromLTWH(1, 1, size.width - 2, size.height - 2),
-          const Radius.circular(8),
-        ),
-      );
-
-    final metrics = path.computeMetrics();
-
-    for (final metric in metrics) {
-      double distance = 0;
-
-      while (distance < metric.length) {
-        final length = (distance + dashWidth).clamp(
-          0.0,
-          metric.length,
-        );
-
-        canvas.drawPath(
-          metric.extractPath(distance, length),
-          paint,
-        );
-
-        distance += dashWidth + dashSpace;
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
