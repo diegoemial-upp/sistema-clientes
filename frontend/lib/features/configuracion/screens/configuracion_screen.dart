@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../widgets/cuenta_tab.dart';
 import '../widgets/direccion_tab.dart';
+import '../widgets/agresor_tab.dart';
 
 class ConfiguracionScreen extends StatefulWidget {
   const ConfiguracionScreen({super.key});
@@ -34,24 +35,24 @@ class _ConfiguracionScreenState
       ),
       body: Column(
         children: [
-          // Pestañas
           Container(
             color: const Color(0xFF0A1928),
             child: Row(
               children: [
                 _buildTab('Cuenta', 0),
                 _buildTab('Dirección', 1),
+                _buildTab('Agresor', 2),
               ],
             ),
           ),
 
-          // Contenido
           Expanded(
             child: IndexedStack(
               index: selectedTab,
               children: const [
                 CuentaTab(),
                 DireccionTab(),
+                AgresorTab(),
               ],
             ),
           ),
