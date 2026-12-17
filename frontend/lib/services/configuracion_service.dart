@@ -8,17 +8,24 @@ class ConfiguracionService {
   static const String _keyConfiguracionCompleta =
       'configuracion_completada';
 
-  static Future<void> guardarConfiguracion({
-    required String telefono,
-    String contactoEmergencia = '',
-    String telefonoEmergencia = '',
-    required String privada,
-    required String numeroCasa,
-    required String codigoPostal,
-    required String nombreAgresor,
-    required String relacionAgresor,
-    String antecedentesAgresor = '',
-  }) async {
+static Future<void> guardarConfiguracion({
+  required String nombrePersona,
+  String fotoPersonaPath = '',
+  required String telefono,
+  String contactoEmergencia = '',
+  String telefonoEmergencia = '',
+  required String privada,
+  required String numeroCasa,
+  required String codigoPostal,
+  required String nombreAgresor,
+  required String relacionAgresor,
+  String antecedentesAgresor = '',
+  String fotoAgresorPath = '',
+}) async {
+    await _storage.write(
+      key: 'nombre_persona',
+      value: nombrePersona,
+    );
     await _storage.write(key: 'telefono', value: telefono);
     await _storage.write(
       key: 'contacto_emergencia',
@@ -29,8 +36,14 @@ class ConfiguracionService {
       value: telefonoEmergencia,
     );
     await _storage.write(key: 'privada', value: privada);
-    await _storage.write(key: 'numero_casa', value: numeroCasa);
-    await _storage.write(key: 'codigo_postal', value: codigoPostal);
+    await _storage.write(
+      key: 'numero_casa',
+      value: numeroCasa,
+    );
+    await _storage.write(
+      key: 'codigo_postal',
+      value: codigoPostal,
+    );
     await _storage.write(
       key: 'nombre_agresor',
       value: nombreAgresor,
@@ -43,11 +56,26 @@ class ConfiguracionService {
       key: 'antecedentes_agresor',
       value: antecedentesAgresor,
     );
+    await _storage.write(
+      key: 'foto_agresor_path',
+      value: fotoAgresorPath,
+    );
 
     await _storage.write(
       key: _keyConfiguracionCompleta,
       value: 'true',
     );
+
+    await _storage.write(
+  key: 'nombre_persona',
+  value: nombrePersona,
+);
+
+await _storage.write(
+  key: 'foto_persona_path',
+  value: fotoPersonaPath,
+);
+
   }
 
   static Future<bool> configuracionCompleta() async {
@@ -66,6 +94,9 @@ class ConfiguracionService {
     required String clave,
     required String valor,
   }) async {
-    await _storage.write(key: clave, value: valor);
+    await _storage.write(
+      key: clave,
+      value: valor,
+    );
   }
 }

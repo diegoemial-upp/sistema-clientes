@@ -1,5 +1,9 @@
 
+import 'dart:typed_data';
+
 import 'package:material_ui/material_ui.dart';
+import 'package:image_picker/image_picker.dart';
+
 import '../../../services/configuracion_service.dart';
 
 class AgresorTab extends StatefulWidget {
@@ -11,8 +15,21 @@ class AgresorTab extends StatefulWidget {
 
 class _AgresorTabState extends State<AgresorTab> {
   final nombreController = TextEditingController();
-  final relacionController = TextEditingController();
   final antecedentesController = TextEditingController();
+
+  final ImagePicker imagePicker = ImagePicker();
+
+  final List<String> relaciones = [
+    'Familiar',
+    'Pareja',
+    'Hijo/a',
+    'Otro',
+  ];
+
+  String? relacionSeleccionada;
+
+  Uint8List? fotoBytes;
+  String fotoPath = '';
 
   bool cargando = true;
   bool guardando = false;
@@ -24,40 +41,94 @@ class _AgresorTabState extends State<AgresorTab> {
   }
 
   Future<void> cargarDatos() async {
-    final datos = await Future.wait([
-      ConfiguracionService.obtenerDato('nombre_agresor'),
-      ConfiguracionService.obtenerDato('relacion_agresor'),
-      ConfiguracionService.obtenerDato('antecedentes_agresor'),
-    ]);
+    try {
+      final datos = await Future.wait([
+        ConfiguracionService.obtenerDato('nombre_agresor'),
+        ConfiguracionService.obtenerDato('relacion_agresor'),
+        ConfiguracionService.obtenerDato('antecedentes_agresor'),
+        ConfiguracionService.obtenerDato('foto_agresor_path'),
+      ]);
 
-    if (!mounted) return;
+      if (!mounted) return;
 
-    setState(() {
-      nombreController.text = datos[0] ?? '';
-      relacionController.text = datos[1] ?? '';
-      antecedentesController.text = datos[2] ?? '';
-      cargando = false;
-    });
+      setState(() {
+        nombreController.text = datos[0] ?? '';
+
+        final relacionGuardada = datos[1];
+
+        relacionSeleccionada =
+            relaciones.contains(relacionGuardada)
+                ? relacionGuardada
+                : null;
+
+        antecedentesController.text = datos[2] ?? '';
+        fotoPath = datos[3] ?? '';
+
+        cargando = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+
+      setState(() {
+        cargando = false;
+      });
+
+      mostrarMensaje('No se pudieron cargar los datos.');
+    }
+  }
+
+  Future<void> seleccionarFoto() async {
+    try {
+      final XFile? imagen = await imagePicker.pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 1200,
+        maxHeight: 1200,
+        imageQuality: 85,
+      );
+
+      if (imagen == null) return;
+
+      final bytes = await imagen.readAsBytes();
+
+      if (!mounted) return;
+
+      setState(() {
+        fotoBytes = bytes;
+        fotoPath = imagen.path;
+      });
+    } catch (_) {
+      if (!mounted) return;
+
+      mostrarMensaje('No se pudo seleccionar la fotografía.');
+    }
   }
 
   Future<void> guardarCambios() async {
-    if (nombreController.text.trim().isEmpty ||
-        relacionController.text.trim().isEmpty) {
-      mostrarMensaje('Completa el nombre y la relación.');
+    final nombre = nombreController.text.trim();
+
+    if (nombre.isEmpty) {
+      mostrarMensaje('El nombre del agresor es obligatorio.');
       return;
     }
 
-    setState(() => guardando = true);
+    if (relacionSeleccionada == null) {
+      mostrarMensaje('Selecciona la relación con la persona.');
+      return;
+    }
+
+    setState(() {
+      guardando = true;
+    });
 
     try {
       await ConfiguracionService.actualizarDato(
         clave: 'nombre_agresor',
-        valor: nombreController.text.trim(),
+        valor: nombre,
       );
 
       await ConfiguracionService.actualizarDato(
         clave: 'relacion_agresor',
-        valor: relacionController.text.trim(),
+        valor: relacionSeleccionada!,
       );
 
       await ConfiguracionService.actualizarDato(
@@ -65,12 +136,19 @@ class _AgresorTabState extends State<AgresorTab> {
         valor: antecedentesController.text.trim(),
       );
 
+      await ConfiguracionService.actualizarDato(
+        clave: 'foto_agresor_path',
+        valor: fotoPath,
+      );
+
       mostrarMensaje('Los datos se actualizaron correctamente.');
     } catch (_) {
       mostrarMensaje('No se pudieron guardar los cambios.');
     } finally {
       if (mounted) {
-        setState(() => guardando = false);
+        setState(() {
+          guardando = false;
+        });
       }
     }
   }
@@ -84,7 +162,6 @@ class _AgresorTabState extends State<AgresorTab> {
   @override
   void dispose() {
     nombreController.dispose();
-    relacionController.dispose();
     antecedentesController.dispose();
     super.dispose();
   }
@@ -92,7 +169,9 @@ class _AgresorTabState extends State<AgresorTab> {
   @override
   Widget build(BuildContext context) {
     if (cargando) {
-      return const Center(child: CircularProgressIndicator());
+      return const Center(
+        child: CircularProgressIndicator(),
+      );
     }
 
     return SingleChildScrollView(
@@ -100,40 +179,93 @@ class _AgresorTabState extends State<AgresorTab> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _buildLabel('Nombre completo'),
-          _buildField(
-            nombreController,
-            'Nombre y apellidos',
+          _buildLabel('Nombre completo *'),
+          TextField(
+            controller: nombreController,
+            decoration: _decoration('Nombre y apellidos'),
           ),
 
           const SizedBox(height: 22),
 
           _buildLabel('Fotografía (opcional)'),
-          Container(
-            width: 85,
-            height: 85,
-            decoration: BoxDecoration(
-              color: const Color(0xFFE8EBEF),
-              borderRadius: BorderRadius.circular(12),
+
+          InkWell(
+            onTap: seleccionarFoto,
+            borderRadius: BorderRadius.circular(12),
+            child: Container(
+              width: double.infinity,
+              height: 155,
+              decoration: BoxDecoration(
+                color: const Color(0xFFF5F6F8),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: const Color(0xFFE1E5E9),
+                ),
+              ),
+              child: fotoBytes != null
+                  ? ClipRRect(
+                      borderRadius: BorderRadius.circular(12),
+                      child: Image.memory(
+                        fotoBytes!,
+                        fit: BoxFit.contain,
+                      ),
+                    )
+                  : const Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          Icons.add_a_photo_outlined,
+                          size: 42,
+                          color: Color(0xFF526477),
+                        ),
+                        SizedBox(height: 10),
+                        Text(
+                          'Toca para seleccionar una fotografía',
+                          style: TextStyle(
+                            color: Color(0xFF526477),
+                          ),
+                        ),
+                      ],
+                    ),
             ),
-            child: const Icon(
-              Icons.person,
-              size: 48,
-              color: Color(0xFF526477),
+          ),
+
+          const SizedBox(height: 8),
+
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton.icon(
+              onPressed: seleccionarFoto,
+              icon: const Icon(Icons.photo_library_outlined),
+              label: const Text('Cambiar fotografía'),
             ),
+          ),
+
+          const SizedBox(height: 14),
+
+          _buildLabel('Relación con la persona *'),
+
+          DropdownButtonFormField<String>(
+            initialValue: relacionSeleccionada,
+            isExpanded: true,
+            decoration: _decoration('Selecciona una relación'),
+            items: relaciones.map((relacion) {
+              return DropdownMenuItem<String>(
+                value: relacion,
+                child: Text(relacion),
+              );
+            }).toList(),
+            onChanged: (valor) {
+              setState(() {
+                relacionSeleccionada = valor;
+              });
+            },
           ),
 
           const SizedBox(height: 22),
 
-          _buildLabel('Relación con la persona'),
-          _buildField(
-            relacionController,
-            'Ej. conocido, expareja, familiar...',
-          ),
+          _buildLabel('Antecedentes de agresiones (opcional)'),
 
-          const SizedBox(height: 22),
-
-          _buildLabel('Antecedentes de agresiones'),
           TextField(
             controller: antecedentesController,
             maxLines: 5,
@@ -154,7 +286,9 @@ class _AgresorTabState extends State<AgresorTab> {
                 padding: const EdgeInsets.symmetric(vertical: 15),
               ),
               child: guardando
-                  ? const CircularProgressIndicator(color: Colors.white)
+                  ? const CircularProgressIndicator(
+                      color: Colors.white,
+                    )
                   : const Text('Guardar cambios'),
             ),
           ),
@@ -174,16 +308,6 @@ class _AgresorTabState extends State<AgresorTab> {
           color: Color(0xFF263445),
         ),
       ),
-    );
-  }
-
-  Widget _buildField(
-    TextEditingController controller,
-    String hint,
-  ) {
-    return TextField(
-      controller: controller,
-      decoration: _decoration(hint),
     );
   }
 

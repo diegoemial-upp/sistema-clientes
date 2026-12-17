@@ -1,14 +1,18 @@
 
 import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
+
 import '../../configuracion/screens/configuracion_screen.dart';
 
 class ClientesScreen extends StatefulWidget {
   final String nombrePrivada;
+  final String nombrePersona;
 
   const ClientesScreen({
     super.key,
     this.nombrePrivada = 'Privada',
+    this.nombrePersona = 'Nombre de la persona',
   });
 
   @override
@@ -20,8 +24,8 @@ class _ClientesScreenState extends State<ClientesScreen> {
   int seconds = 0;
   Timer? timer;
 
-  // Iniciar o detener el temporizador.
-  // Por ahora es una simulación, todavía no graba audio.
+  // Por ahora simula el temporizador.
+  // Todavía no inicia una grabación real de audio.
   void toggleRecording() {
     if (isRecording) {
       timer?.cancel();
@@ -48,7 +52,6 @@ class _ClientesScreenState extends State<ClientesScreen> {
     }
   }
 
-  // Formato HH:MM:SS
   String get formattedTime {
     final hours = seconds ~/ 3600;
     final minutes = (seconds % 3600) ~/ 60;
@@ -72,9 +75,7 @@ class _ClientesScreenState extends State<ClientesScreen> {
       body: SafeArea(
         child: Column(
           children: [
-            // =================================
-            // BARRA SUPERIOR TECSYS
-            // =================================
+            // ENCABEZADO
             Container(
               height: 86,
               width: double.infinity,
@@ -84,7 +85,6 @@ class _ClientesScreenState extends State<ClientesScreen> {
               color: const Color(0xFF0A1928),
               child: Row(
                 children: [
-                  // Logo horizontal TECSYS
                   SizedBox(
                     width: 145,
                     height: 60,
@@ -103,7 +103,6 @@ class _ClientesScreenState extends State<ClientesScreen> {
 
                   const SizedBox(width: 14),
 
-                  // Separador
                   Container(
                     width: 1,
                     height: 42,
@@ -112,7 +111,6 @@ class _ClientesScreenState extends State<ClientesScreen> {
 
                   const SizedBox(width: 14),
 
-                  // Nombre dinámico de la privada
                   Expanded(
                     child: Text(
                       widget.nombrePrivada,
@@ -126,7 +124,6 @@ class _ClientesScreenState extends State<ClientesScreen> {
                     ),
                   ),
 
-                  // Configuración
                   IconButton(
                     onPressed: () {
                       Navigator.push(
@@ -153,9 +150,7 @@ class _ClientesScreenState extends State<ClientesScreen> {
               ),
             ),
 
-            // =================================
             // CONTENIDO PRINCIPAL
-            // =================================
             Expanded(
               child: LayoutBuilder(
                 builder: (context, constraints) {
@@ -171,11 +166,13 @@ class _ClientesScreenState extends State<ClientesScreen> {
                       children: [
                         const SizedBox(height: 42),
 
-                        // Nombre de la persona
-                        const Text(
-                          'Nombre de la persona',
+                        // NOMBRE DE LA PERSONA
+                        Text(
+                          widget.nombrePersona,
                           textAlign: TextAlign.center,
-                          style: TextStyle(
+                          overflow: TextOverflow.ellipsis,
+                          maxLines: 1,
+                          style: const TextStyle(
                             fontSize: 20,
                             fontWeight: FontWeight.w500,
                             color: Color(0xFF292929),
@@ -184,20 +181,17 @@ class _ClientesScreenState extends State<ClientesScreen> {
 
                         const Spacer(),
 
-                        // =================================
                         // BOTÓN DE GRABACIÓN
-                        // =================================
                         Stack(
+                          clipBehavior: Clip.none,
                           alignment: Alignment.center,
                           children: [
                             GestureDetector(
                               onTap: toggleRecording,
-                              child: AnimatedContainer(
-                                duration: const Duration(
-                                  milliseconds: 250,
-                                ),
+                              child: Container(
                                 width: buttonSize,
                                 height: buttonSize,
+                                padding: const EdgeInsets.all(9),
                                 decoration: BoxDecoration(
                                   shape: BoxShape.circle,
                                   color: const Color(0xFFFCE9E7),
@@ -206,11 +200,7 @@ class _ClientesScreenState extends State<ClientesScreen> {
                                     width: 2.5,
                                   ),
                                 ),
-                                padding: const EdgeInsets.all(9),
-                                child: AnimatedContainer(
-                                  duration: const Duration(
-                                    milliseconds: 250,
-                                  ),
+                                child: Container(
                                   decoration: BoxDecoration(
                                     shape: BoxShape.circle,
                                     color: const Color(0xFFE53935),
@@ -222,16 +212,14 @@ class _ClientesScreenState extends State<ClientesScreen> {
                                   child: Center(
                                     child: AnimatedContainer(
                                       duration: const Duration(
-                                        milliseconds: 250,
+                                        milliseconds: 200,
                                       ),
-                                      width: isRecording ? 48 : 0,
-                                      height: isRecording ? 48 : 0,
+                                      width: isRecording ? 25 : 0,
+                                      height: isRecording ? 25 : 0,
                                       decoration: BoxDecoration(
                                         color: Colors.white,
                                         borderRadius:
-                                            BorderRadius.circular(
-                                          isRecording ? 8 : 24,
-                                        ),
+                                            BorderRadius.circular(5),
                                       ),
                                     ),
                                   ),
@@ -239,37 +227,38 @@ class _ClientesScreenState extends State<ClientesScreen> {
                               ),
                             ),
 
-                            // Indicador REC
+                            // INDICADOR REC ARRIBA Y CENTRADO
                             if (isRecording)
                               Positioned(
-                                top: 12,
+                                top: -42,
                                 child: Container(
                                   padding: const EdgeInsets.symmetric(
-                                    horizontal: 10,
-                                    vertical: 5,
+                                    horizontal: 13,
+                                    vertical: 7,
                                   ),
                                   decoration: BoxDecoration(
                                     color: const Color(0xFF292929),
-                                    borderRadius: BorderRadius.circular(20),
+                                    borderRadius:
+                                        BorderRadius.circular(20),
                                   ),
                                   child: Row(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
                                       Container(
-                                        width: 7,
-                                        height: 7,
+                                        width: 8,
+                                        height: 8,
                                         decoration: const BoxDecoration(
                                           color: Color(0xFFE53935),
                                           shape: BoxShape.circle,
                                         ),
                                       ),
-                                      const SizedBox(width: 5),
+                                      const SizedBox(width: 6),
                                       const Text(
                                         'REC',
                                         style: TextStyle(
                                           color: Colors.white,
-                                          fontSize: 11,
-                                          fontWeight: FontWeight.w600,
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.bold,
                                         ),
                                       ),
                                     ],
@@ -281,9 +270,7 @@ class _ClientesScreenState extends State<ClientesScreen> {
 
                         const Spacer(),
 
-                        // =================================
                         // TEMPORIZADOR
-                        // =================================
                         Container(
                           padding: const EdgeInsets.symmetric(
                             horizontal: 24,
