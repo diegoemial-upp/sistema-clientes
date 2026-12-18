@@ -24,8 +24,54 @@ class _ClientesScreenState extends State<ClientesScreen> {
   int seconds = 0;
   Timer? timer;
 
-  // Por ahora simula el temporizador.
-  // Todavía no inicia una grabación real de audio.
+  // CONFIRMAR EMERGENCIA
+
+  Future<void> confirmarEmergencia() async {
+    // Si ya está activo, el botón detiene la simulación.
+    if (isRecording) {
+      toggleRecording();
+      return;
+    }
+
+    final confirmar = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: const Text('Confirmar emergencia'),
+          content: const Text(
+            '¿Realmente necesitas ayuda? '
+            'Si confirmas, se iniciará el proceso de emergencia.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.pop(dialogContext, false);
+              },
+              child: const Text('Cancelar'),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFFE53935),
+                foregroundColor: Colors.white,
+              ),
+              onPressed: () {
+                Navigator.pop(dialogContext, true);
+              },
+              child: const Text('Sí, necesito ayuda'),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (confirmar == true && mounted) {
+      toggleRecording();
+    }
+  }
+
+  // INICIAR Y DETENER SIMULACIÓN
+
   void toggleRecording() {
     if (isRecording) {
       timer?.cancel();
@@ -52,6 +98,8 @@ class _ClientesScreenState extends State<ClientesScreen> {
     }
   }
 
+  // FORMATO DEL TEMPORIZADOR
+
   String get formattedTime {
     final hours = seconds ~/ 3600;
     final minutes = (seconds % 3600) ~/ 60;
@@ -68,6 +116,8 @@ class _ClientesScreenState extends State<ClientesScreen> {
     super.dispose();
   }
 
+  // INTERFAZ PRINCIPAL
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -76,6 +126,7 @@ class _ClientesScreenState extends State<ClientesScreen> {
         child: Column(
           children: [
             // ENCABEZADO
+
             Container(
               height: 86,
               width: double.infinity,
@@ -151,6 +202,7 @@ class _ClientesScreenState extends State<ClientesScreen> {
             ),
 
             // CONTENIDO PRINCIPAL
+
             Expanded(
               child: LayoutBuilder(
                 builder: (context, constraints) {
@@ -167,6 +219,7 @@ class _ClientesScreenState extends State<ClientesScreen> {
                         const SizedBox(height: 42),
 
                         // NOMBRE DE LA PERSONA
+
                         Text(
                           widget.nombrePersona,
                           textAlign: TextAlign.center,
@@ -181,13 +234,14 @@ class _ClientesScreenState extends State<ClientesScreen> {
 
                         const Spacer(),
 
-                        // BOTÓN DE GRABACIÓN
+                        // BOTÓN DE EMERGENCIA
+
                         Stack(
                           clipBehavior: Clip.none,
                           alignment: Alignment.center,
                           children: [
                             GestureDetector(
-                              onTap: toggleRecording,
+                              onTap: confirmarEmergencia,
                               child: Container(
                                 width: buttonSize,
                                 height: buttonSize,
@@ -227,7 +281,8 @@ class _ClientesScreenState extends State<ClientesScreen> {
                               ),
                             ),
 
-                            // INDICADOR REC ARRIBA Y CENTRADO
+                            // INDICADOR REC
+
                             if (isRecording)
                               Positioned(
                                 top: -42,
@@ -252,7 +307,9 @@ class _ClientesScreenState extends State<ClientesScreen> {
                                           shape: BoxShape.circle,
                                         ),
                                       ),
+
                                       const SizedBox(width: 6),
+
                                       const Text(
                                         'REC',
                                         style: TextStyle(
@@ -271,6 +328,7 @@ class _ClientesScreenState extends State<ClientesScreen> {
                         const Spacer(),
 
                         // TEMPORIZADOR
+
                         Container(
                           padding: const EdgeInsets.symmetric(
                             horizontal: 24,

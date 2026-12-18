@@ -18,55 +18,82 @@ class _ConfiguracionInicialScreenState
   static const Color navy = Color(0xFF0A1928);
   static const Color red = Color(0xFFE53935);
 
+  // Datos del usuario.
   final nombrePersonaController = TextEditingController();
+  final apellidoPaternoPersonaController = TextEditingController();
+  final apellidoMaternoPersonaController = TextEditingController();
   final telefonoController = TextEditingController();
-  final contactoController = TextEditingController();
+  final senasController = TextEditingController();
+
+  // Contacto de emergencia.
+  final nombreContactoController = TextEditingController();
+  final apellidoPaternoContactoController = TextEditingController();
+  final apellidoMaternoContactoController = TextEditingController();
   final telefonoEmergenciaController = TextEditingController();
 
+  // Domicilio.
   final privadaController = TextEditingController();
   final casaController = TextEditingController();
   final codigoPostalController = TextEditingController();
 
-  final agresorController = TextEditingController();
+  // Agresor.
+  final nombreAgresorController = TextEditingController();
+  final apellidoPaternoAgresorController = TextEditingController();
+  final apellidoMaternoAgresorController = TextEditingController();
   final antecedentesController = TextEditingController();
 
   final ImagePicker _imagePicker = ImagePicker();
 
   String? relacionSeleccionada;
 
-  // Fotografía de la persona usuaria.
   String fotoPersonaPath = '';
   Uint8List? fotoPersonaBytes;
 
-  // Fotografía del agresor.
   String fotoAgresorPath = '';
   Uint8List? fotoAgresorBytes;
 
   int selectedSection = 0;
   bool isSaving = false;
 
+  // Por defecto no se registra un agresor.
+  bool agresorIdentificado = false;
+
   final List<String> relaciones = [
     'Familiar',
     'Pareja',
     'Hijo/a',
+    'Vecino/a',
+    'Conocido/a',
+    'Desconocido/a',
     'Otro',
   ];
 
   @override
   void dispose() {
     nombrePersonaController.dispose();
+    apellidoPaternoPersonaController.dispose();
+    apellidoMaternoPersonaController.dispose();
     telefonoController.dispose();
-    contactoController.dispose();
+    senasController.dispose();
+
+    nombreContactoController.dispose();
+    apellidoPaternoContactoController.dispose();
+    apellidoMaternoContactoController.dispose();
     telefonoEmergenciaController.dispose();
+
     privadaController.dispose();
     casaController.dispose();
     codigoPostalController.dispose();
-    agresorController.dispose();
+
+    nombreAgresorController.dispose();
+    apellidoPaternoAgresorController.dispose();
+    apellidoMaternoAgresorController.dispose();
     antecedentesController.dispose();
+
     super.dispose();
   }
 
-  // SELECCIONAR FOTO DE LA PERSONA
+  // SELECCIÓN DE FOTOGRAFÍAS
 
   Future<void> seleccionarFotoPersona() async {
     try {
@@ -98,8 +125,6 @@ class _ConfiguracionInicialScreenState
     }
   }
 
-  // SELECCIONAR FOTO DEL AGRESOR
-
   Future<void> seleccionarFotoAgresor() async {
     try {
       final XFile? imagen = await _imagePicker.pickImage(
@@ -129,6 +154,8 @@ class _ConfiguracionInicialScreenState
       );
     }
   }
+
+  // INTERFAZ PRINCIPAL
 
   @override
   Widget build(BuildContext context) {
@@ -185,84 +212,37 @@ class _ConfiguracionInicialScreenState
 
   Widget _buildCuenta() {
     return _section(
-      'Datos de cuenta',
+      'Datos de la persona',
       [
-        _label('Nombre de la persona *'),
+        _label('Nombre *'),
         _field(
           nombrePersonaController,
-          'Ingresa tu nombre completo',
+          'Ingresa tu nombre',
         ),
 
-        // FOTO DE PERFIL
+        _label('Apellido paterno *'),
+        _field(
+          apellidoPaternoPersonaController,
+          'Ingresa tu apellido paterno',
+        ),
+
+        _label('Apellido materno *'),
+        _field(
+          apellidoMaternoPersonaController,
+          'Ingresa tu apellido materno',
+        ),
+
         _label('Fotografía de perfil (opcional)'),
-
-        InkWell(
-          onTap: seleccionarFotoPersona,
-          borderRadius: BorderRadius.circular(12),
-          child: Container(
-            width: double.infinity,
-            height: 155,
-            decoration: BoxDecoration(
-              color: const Color(0xFFF5F6F8),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color: const Color(0xFFE1E5E9),
-              ),
-            ),
-            child: fotoPersonaBytes == null
-                ? const Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(
-                        Icons.add_a_photo_outlined,
-                        size: 38,
-                        color: Color(0xFF526477),
-                      ),
-                      SizedBox(height: 8),
-                      Text(
-                        'Toca para seleccionar tu fotografía',
-                        style: TextStyle(
-                          color: Color(0xFF526477),
-                        ),
-                      ),
-                    ],
-                  )
-                : ClipRRect(
-                    borderRadius: BorderRadius.circular(12),
-                    child: Image.memory(
-                      fotoPersonaBytes!,
-                      fit: BoxFit.contain,
-                    ),
-                  ),
-          ),
-        ),
-
-        Row(
-          mainAxisAlignment: MainAxisAlignment.end,
-          children: [
-            TextButton.icon(
-              onPressed: seleccionarFotoPersona,
-              icon: const Icon(Icons.photo_library_outlined),
-              label: Text(
-                fotoPersonaBytes == null
-                    ? 'Seleccionar fotografía'
-                    : 'Cambiar fotografía',
-              ),
-            ),
-            if (fotoPersonaBytes != null)
-              TextButton(
-                onPressed: () {
-                  setState(() {
-                    fotoPersonaBytes = null;
-                    fotoPersonaPath = '';
-                  });
-                },
-                child: const Text(
-                  'Quitar',
-                  style: TextStyle(color: Colors.red),
-                ),
-              ),
-          ],
+        _photoPicker(
+          bytes: fotoPersonaBytes,
+          onSelect: seleccionarFotoPersona,
+          onRemove: () {
+            setState(() {
+              fotoPersonaBytes = null;
+              fotoPersonaPath = '';
+            });
+          },
+          emptyText: 'Toca para seleccionar tu fotografía',
         ),
 
         _label('Teléfono *'),
@@ -273,11 +253,29 @@ class _ConfiguracionInicialScreenState
           maxLength: 10,
         ),
 
+        _label('Señas particulares (opcional)'),
+        TextField(
+          controller: senasController,
+          maxLines: 3,
+          decoration: _decoration(
+            'Ej. tatuajes, lunares, cicatrices u otras características...',
+          ),
+        ),
+
+        const SizedBox(height: 12),
+
+        const Divider(),
+
         Row(
           children: [
-            Expanded(
-              child: _label(
+            const Expanded(
+              child: Text(
                 'Contacto de emergencia (opcional)',
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                  color: navy,
+                ),
               ),
             ),
             IconButton(
@@ -291,9 +289,22 @@ class _ConfiguracionInicialScreenState
           ],
         ),
 
+        _label('Nombre'),
         _field(
-          contactoController,
+          nombreContactoController,
           'Nombre del contacto',
+        ),
+
+        _label('Apellido paterno'),
+        _field(
+          apellidoPaternoContactoController,
+          'Apellido paterno',
+        ),
+
+        _label('Apellido materno'),
+        _field(
+          apellidoMaternoContactoController,
+          'Apellido materno',
         ),
 
         _label('Teléfono de emergencia'),
@@ -365,75 +376,189 @@ class _ConfiguracionInicialScreenState
     return _section(
       'Datos del agresor',
       [
-        _label('Nombre completo *'),
-        _field(
-          agresorController,
-          'Nombre y apellidos',
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          activeThumbColor: red,
+          title: const Text(
+            'Tengo identificado al agresor',
+            style: TextStyle(
+              fontWeight: FontWeight.w600,
+              color: navy,
+            ),
+          ),
+          subtitle: const Text(
+            'Activa esta opción si deseas registrar información.',
+          ),
+          value: agresorIdentificado,
+          onChanged: (valor) {
+            setState(() {
+              agresorIdentificado = valor;
+
+              if (!valor) {
+                nombreAgresorController.clear();
+                apellidoPaternoAgresorController.clear();
+                apellidoMaternoAgresorController.clear();
+                antecedentesController.clear();
+                relacionSeleccionada = null;
+                fotoAgresorPath = '';
+                fotoAgresorBytes = null;
+              }
+            });
+          },
         ),
 
-        _label('Fotografía (opcional)'),
+        if (!agresorIdentificado)
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(15),
+            margin: const EdgeInsets.only(top: 12),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF5F6F8),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: const Text(
+              'Puedes continuar sin registrar un agresor. '
+              'Esta información podrá agregarse posteriormente '
+              'desde la configuración.',
+              style: TextStyle(
+                color: Color(0xFF526477),
+                height: 1.5,
+              ),
+            ),
+          ),
 
+        if (agresorIdentificado) ...[
+          _label('Nombre *'),
+          _field(
+            nombreAgresorController,
+            'Nombre del agresor',
+          ),
+
+          _label('Apellido paterno *'),
+          _field(
+            apellidoPaternoAgresorController,
+            'Apellido paterno',
+          ),
+
+          _label('Apellido materno *'),
+          _field(
+            apellidoMaternoAgresorController,
+            'Apellido materno',
+          ),
+
+          _label('Fotografía (opcional)'),
+          _photoPicker(
+            bytes: fotoAgresorBytes,
+            onSelect: seleccionarFotoAgresor,
+            onRemove: () {
+              setState(() {
+                fotoAgresorBytes = null;
+                fotoAgresorPath = '';
+              });
+            },
+            emptyText: 'Toca para seleccionar una fotografía',
+          ),
+
+          _label('Relación con la persona *'),
+
+          DropdownButtonFormField<String>(
+            initialValue: relacionSeleccionada,
+            isExpanded: true,
+            decoration: _decoration(
+              'Selecciona una relación',
+            ),
+            items: relaciones.map((relacion) {
+              return DropdownMenuItem<String>(
+                value: relacion,
+                child: Text(relacion),
+              );
+            }).toList(),
+            onChanged: (valor) {
+              setState(() {
+                relacionSeleccionada = valor;
+              });
+            },
+          ),
+
+          _label('Antecedentes de agresiones (opcional)'),
+
+          TextField(
+            controller: antecedentesController,
+            maxLines: 4,
+            decoration: _decoration(
+              'Describe agresiones previas, si las ha habido...',
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  // COMPONENTE PARA FOTOGRAFÍAS
+
+  Widget _photoPicker({
+    required Uint8List? bytes,
+    required VoidCallback onSelect,
+    required VoidCallback onRemove,
+    required String emptyText,
+  }) {
+    return Column(
+      children: [
         InkWell(
-          onTap: seleccionarFotoAgresor,
-          borderRadius: BorderRadius.circular(9),
+          onTap: onSelect,
+          borderRadius: BorderRadius.circular(12),
           child: Container(
             width: double.infinity,
             height: 155,
             decoration: BoxDecoration(
               color: const Color(0xFFF5F6F8),
-              borderRadius: BorderRadius.circular(9),
+              borderRadius: BorderRadius.circular(12),
               border: Border.all(
                 color: const Color(0xFFE1E5E9),
               ),
             ),
-            child: fotoAgresorBytes == null
-                ? const Column(
+            child: bytes == null
+                ? Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(
+                      const Icon(
                         Icons.add_a_photo_outlined,
                         size: 38,
                         color: Color(0xFF526477),
                       ),
-                      SizedBox(height: 8),
+                      const SizedBox(height: 8),
                       Text(
-                        'Toca para seleccionar una fotografía',
-                        style: TextStyle(
+                        emptyText,
+                        style: const TextStyle(
                           color: Color(0xFF526477),
                         ),
                       ),
                     ],
                   )
                 : ClipRRect(
-                    borderRadius: BorderRadius.circular(9),
+                    borderRadius: BorderRadius.circular(12),
                     child: Image.memory(
-                      fotoAgresorBytes!,
+                      bytes,
                       fit: BoxFit.contain,
                     ),
                   ),
           ),
         ),
-
         Row(
           mainAxisAlignment: MainAxisAlignment.end,
           children: [
             TextButton.icon(
-              onPressed: seleccionarFotoAgresor,
+              onPressed: onSelect,
               icon: const Icon(Icons.photo_library_outlined),
               label: Text(
-                fotoAgresorBytes == null
+                bytes == null
                     ? 'Seleccionar fotografía'
                     : 'Cambiar fotografía',
               ),
             ),
-            if (fotoAgresorBytes != null)
+            if (bytes != null)
               TextButton(
-                onPressed: () {
-                  setState(() {
-                    fotoAgresorBytes = null;
-                    fotoAgresorPath = '';
-                  });
-                },
+                onPressed: onRemove,
                 child: const Text(
                   'Quitar',
                   style: TextStyle(color: Colors.red),
@@ -441,42 +566,11 @@ class _ConfiguracionInicialScreenState
               ),
           ],
         ),
-
-        _label('Relación con la persona *'),
-
-        DropdownButtonFormField<String>(
-          initialValue: relacionSeleccionada,
-          isExpanded: true,
-          decoration: _decoration(
-            'Selecciona una relación',
-          ),
-          items: relaciones.map((relacion) {
-            return DropdownMenuItem<String>(
-              value: relacion,
-              child: Text(relacion),
-            );
-          }).toList(),
-          onChanged: (valor) {
-            setState(() {
-              relacionSeleccionada = valor;
-            });
-          },
-        ),
-
-        _label('Antecedentes de agresiones (opcional)'),
-
-        TextField(
-          controller: antecedentesController,
-          maxLines: 4,
-          decoration: _decoration(
-            'Describe agresiones previas, si las ha habido...',
-          ),
-        ),
       ],
     );
   }
 
-  // COMPONENTES
+  // COMPONENTES GENERALES
 
   Widget _section(String title, List<Widget> children) {
     return SingleChildScrollView(
@@ -633,24 +727,48 @@ class _ConfiguracionInicialScreenState
 
     if (selectedSection == 0) {
       final nombre = nombrePersonaController.text.trim();
+      final apellidoPaterno =
+          apellidoPaternoPersonaController.text.trim();
+      final apellidoMaterno =
+          apellidoMaternoPersonaController.text.trim();
       final telefono = telefonoController.text.trim();
-      final contacto = contactoController.text.trim();
+
+      final nombreContacto =
+          nombreContactoController.text.trim();
+      final apellidoPaternoContacto =
+          apellidoPaternoContactoController.text.trim();
+      final apellidoMaternoContacto =
+          apellidoMaternoContactoController.text.trim();
       final telefonoEmergencia =
           telefonoEmergenciaController.text.trim();
 
       if (nombre.isEmpty) {
-        error = 'Ingresa el nombre completo de la persona.';
+        error = 'Ingresa tu nombre.';
+      } else if (apellidoPaterno.isEmpty) {
+        error = 'Ingresa tu apellido paterno.';
+      } else if (apellidoMaterno.isEmpty) {
+        error = 'Ingresa tu apellido materno.';
       } else if (telefono.length != 10) {
         error = 'El teléfono debe tener exactamente 10 dígitos.';
-      } else if (contacto.isNotEmpty &&
-          telefonoEmergencia.isEmpty) {
-        error = 'Ingresa el teléfono del contacto de emergencia.';
-      } else if (contacto.isEmpty &&
-          telefonoEmergencia.isNotEmpty) {
-        error = 'Ingresa el nombre del contacto de emergencia.';
-      } else if (telefonoEmergencia.isNotEmpty &&
-          telefonoEmergencia.length != 10) {
-        error = 'El teléfono de emergencia debe tener 10 dígitos.';
+      } else {
+        final contactoTieneDatos =
+            nombreContacto.isNotEmpty ||
+            apellidoPaternoContacto.isNotEmpty ||
+            apellidoMaternoContacto.isNotEmpty ||
+            telefonoEmergencia.isNotEmpty;
+
+        if (contactoTieneDatos) {
+          if (nombreContacto.isEmpty ||
+              apellidoPaternoContacto.isEmpty ||
+              apellidoMaternoContacto.isEmpty ||
+              telefonoEmergencia.isEmpty) {
+            error =
+                'Completa todos los datos del contacto de emergencia o déjalos vacíos.';
+          } else if (telefonoEmergencia.length != 10) {
+            error =
+                'El teléfono de emergencia debe tener 10 dígitos.';
+          }
+        }
       }
     }
 
@@ -666,9 +784,13 @@ class _ConfiguracionInicialScreenState
       }
     }
 
-    if (selectedSection == 2) {
-      if (agresorController.text.trim().isEmpty) {
-        error = 'Ingresa el nombre completo del agresor.';
+    if (selectedSection == 2 && agresorIdentificado) {
+      if (nombreAgresorController.text.trim().isEmpty) {
+        error = 'Ingresa el nombre del agresor.';
+      } else if (apellidoPaternoAgresorController.text.trim().isEmpty) {
+        error = 'Ingresa el apellido paterno del agresor.';
+      } else if (apellidoMaternoAgresorController.text.trim().isEmpty) {
+        error = 'Ingresa el apellido materno del agresor.';
       } else if (relacionSeleccionada == null) {
         error = 'Selecciona la relación con la persona.';
       }
@@ -695,19 +817,38 @@ class _ConfiguracionInicialScreenState
     try {
       await ConfiguracionService.guardarConfiguracion(
         nombrePersona: nombrePersonaController.text.trim(),
+        apellidoPaternoPersona:
+            apellidoPaternoPersonaController.text.trim(),
+        apellidoMaternoPersona:
+            apellidoMaternoPersonaController.text.trim(),
         fotoPersonaPath: fotoPersonaPath,
         telefono: telefonoController.text.trim(),
-        contactoEmergencia: contactoController.text.trim(),
+        senasParticulares: senasController.text.trim(),
+
+        contactoEmergencia:
+            nombreContactoController.text.trim(),
+        apellidoPaternoEmergencia:
+            apellidoPaternoContactoController.text.trim(),
+        apellidoMaternoEmergencia:
+            apellidoMaternoContactoController.text.trim(),
         telefonoEmergencia:
             telefonoEmergenciaController.text.trim(),
+
         privada: privadaController.text.trim(),
         numeroCasa: casaController.text.trim(),
         codigoPostal: codigoPostalController.text.trim(),
-        nombreAgresor: agresorController.text.trim(),
-        relacionAgresor: relacionSeleccionada!,
+
+        nombreAgresor:
+            nombreAgresorController.text.trim(),
+        apellidoPaternoAgresor:
+            apellidoPaternoAgresorController.text.trim(),
+        apellidoMaternoAgresor:
+            apellidoMaternoAgresorController.text.trim(),
+        relacionAgresor: relacionSeleccionada ?? '',
         antecedentesAgresor:
             antecedentesController.text.trim(),
         fotoAgresorPath: fotoAgresorPath,
+        agresorIdentificado: agresorIdentificado,
       );
 
       if (!mounted) return;
