@@ -55,8 +55,8 @@ class _ConfiguracionInicialScreenState
   int selectedSection = 0;
   bool isSaving = false;
 
-  // Por defecto no se registra un agresor.
-  bool agresorIdentificado = false;
+  // Permite omitir la sección del agresor.
+  bool omitirAgresor = false;
 
   final List<String> relaciones = [
     'Familiar',
@@ -376,76 +376,22 @@ class _ConfiguracionInicialScreenState
     return _section(
       'Datos del agresor',
       [
-        SwitchListTile(
-          contentPadding: EdgeInsets.zero,
-          activeThumbColor: red,
-          title: const Text(
-            'Tengo identificado al agresor',
-            style: TextStyle(
-              fontWeight: FontWeight.w600,
-              color: navy,
-            ),
+        const Text(
+          'Si cuentas con información sobre el agresor, puedes registrarla. '
+          'Todos los campos son opcionales.',
+          style: TextStyle(
+            color: Color(0xFF526477),
+            height: 1.5,
           ),
-          subtitle: const Text(
-            'Activa esta opción si deseas registrar información.',
-          ),
-          value: agresorIdentificado,
-          onChanged: (valor) {
-            setState(() {
-              agresorIdentificado = valor;
-
-              if (!valor) {
-                nombreAgresorController.clear();
-                apellidoPaternoAgresorController.clear();
-                apellidoMaternoAgresorController.clear();
-                antecedentesController.clear();
-                relacionSeleccionada = null;
-                fotoAgresorPath = '';
-                fotoAgresorBytes = null;
-              }
-            });
-          },
         ),
-
-        if (!agresorIdentificado)
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(15),
-            margin: const EdgeInsets.only(top: 12),
-            decoration: BoxDecoration(
-              color: const Color(0xFFF5F6F8),
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: const Text(
-              'Puedes continuar sin registrar un agresor. '
-              'Esta información podrá agregarse posteriormente '
-              'desde la configuración.',
-              style: TextStyle(
-                color: Color(0xFF526477),
-                height: 1.5,
-              ),
-            ),
-          ),
-
-        if (agresorIdentificado) ...[
-          _label('Nombre *'),
-          _field(
-            nombreAgresorController,
-            'Nombre del agresor',
-          ),
-
-          _label('Apellido paterno *'),
-          _field(
-            apellidoPaternoAgresorController,
-            'Apellido paterno',
-          ),
-
-          _label('Apellido materno *'),
-          _field(
-            apellidoMaternoAgresorController,
-            'Apellido materno',
-          ),
-
+        const SizedBox(height: 18),
+        if (!omitirAgresor) ...[
+          _label('Nombre'),
+          _field(nombreAgresorController, 'Nombre del agresor'),
+          _label('Apellido paterno'),
+          _field(apellidoPaternoAgresorController, 'Apellido paterno'),
+          _label('Apellido materno'),
+          _field(apellidoMaternoAgresorController, 'Apellido materno'),
           _label('Fotografía (opcional)'),
           _photoPicker(
             bytes: fotoAgresorBytes,
@@ -458,15 +404,11 @@ class _ConfiguracionInicialScreenState
             },
             emptyText: 'Toca para seleccionar una fotografía',
           ),
-
-          _label('Relación con la persona *'),
-
+          _label('Relación con la persona (opcional)'),
           DropdownButtonFormField<String>(
             initialValue: relacionSeleccionada,
             isExpanded: true,
-            decoration: _decoration(
-              'Selecciona una relación',
-            ),
+            decoration: _decoration('Selecciona una relación'),
             items: relaciones.map((relacion) {
               return DropdownMenuItem<String>(
                 value: relacion,
@@ -479,9 +421,7 @@ class _ConfiguracionInicialScreenState
               });
             },
           ),
-
           _label('Antecedentes de agresiones (opcional)'),
-
           TextField(
             controller: antecedentesController,
             maxLines: 4,
@@ -489,9 +429,63 @@ class _ConfiguracionInicialScreenState
               'Describe agresiones previas, si las ha habido...',
             ),
           ),
+          const SizedBox(height: 24),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: () {
+                setState(() {
+                  omitirAgresor = true;
+                  _limpiarDatosAgresor();
+                });
+              },
+              icon: const Icon(Icons.skip_next),
+              label: const Text('Omitir esta sección'),
+            ),
+          ),
+        ] else ...[
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF5F6F8),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: const Text(
+              'Has decidido no registrar información del agresor. '
+              'Podrás agregarla posteriormente desde configuración.',
+              style: TextStyle(
+                color: Color(0xFF526477),
+                height: 1.5,
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: () {
+                setState(() {
+                  omitirAgresor = false;
+                });
+              },
+              icon: const Icon(Icons.edit_outlined),
+              label: const Text('Registrar información'),
+            ),
+          ),
         ],
       ],
     );
+  }
+
+  void _limpiarDatosAgresor() {
+    nombreAgresorController.clear();
+    apellidoPaternoAgresorController.clear();
+    apellidoMaternoAgresorController.clear();
+    antecedentesController.clear();
+    relacionSeleccionada = null;
+    fotoAgresorPath = '';
+    fotoAgresorBytes = null;
   }
 
   // COMPONENTE PARA FOTOGRAFÍAS
@@ -784,18 +778,6 @@ class _ConfiguracionInicialScreenState
       }
     }
 
-    if (selectedSection == 2 && agresorIdentificado) {
-      if (nombreAgresorController.text.trim().isEmpty) {
-        error = 'Ingresa el nombre del agresor.';
-      } else if (apellidoPaternoAgresorController.text.trim().isEmpty) {
-        error = 'Ingresa el apellido paterno del agresor.';
-      } else if (apellidoMaternoAgresorController.text.trim().isEmpty) {
-        error = 'Ingresa el apellido materno del agresor.';
-      } else if (relacionSeleccionada == null) {
-        error = 'Selecciona la relación con la persona.';
-      }
-    }
-
     if (error != null) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(error)),
@@ -848,7 +830,13 @@ class _ConfiguracionInicialScreenState
         antecedentesAgresor:
             antecedentesController.text.trim(),
         fotoAgresorPath: fotoAgresorPath,
-        agresorIdentificado: agresorIdentificado,
+        agresorIdentificado: !omitirAgresor &&
+            (nombreAgresorController.text.trim().isNotEmpty ||
+                apellidoPaternoAgresorController.text.trim().isNotEmpty ||
+                apellidoMaternoAgresorController.text.trim().isNotEmpty ||
+                relacionSeleccionada != null ||
+                antecedentesController.text.trim().isNotEmpty ||
+                fotoAgresorPath.isNotEmpty),
       );
 
       if (!mounted) return;

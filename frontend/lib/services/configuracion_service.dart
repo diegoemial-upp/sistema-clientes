@@ -1,4 +1,3 @@
-
 import 'dart:convert';
 
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -10,14 +9,12 @@ import '../models/domicilio.dart';
 import '../models/configuracion.dart';
 
 class ConfiguracionService {
-  static const FlutterSecureStorage _storage =
-      FlutterSecureStorage();
+  static const FlutterSecureStorage _storage = FlutterSecureStorage();
 
   static const String _keyConfiguracionCompleta =
       'configuracion_completada';
 
-  static const String _keyConfiguracion =
-      'configuracion_json';
+  static const String _keyConfiguracion = 'configuracion_json';
 
   // Guardar toda la configuración.
   static Future<void> guardarConfiguracion({
@@ -27,16 +24,13 @@ class ConfiguracionService {
     String fotoPersonaPath = '',
     required String telefono,
     String senasParticulares = '',
-
     String contactoEmergencia = '',
     String apellidoPaternoEmergencia = '',
     String apellidoMaternoEmergencia = '',
     String telefonoEmergencia = '',
-
     required String privada,
     required String numeroCasa,
     required String codigoPostal,
-
     String nombreAgresor = '',
     String apellidoPaternoAgresor = '',
     String apellidoMaternoAgresor = '',
@@ -47,7 +41,11 @@ class ConfiguracionService {
   }) async {
     final bool tieneAgresor = agresorIdentificado ??
         (nombreAgresor.trim().isNotEmpty ||
-            relacionAgresor.trim().isNotEmpty);
+            apellidoPaternoAgresor.trim().isNotEmpty ||
+            apellidoMaternoAgresor.trim().isNotEmpty ||
+            relacionAgresor.trim().isNotEmpty ||
+            antecedentesAgresor.trim().isNotEmpty ||
+            fotoAgresorPath.trim().isNotEmpty);
 
     final cliente = Cliente(
       nombre: nombrePersona,
@@ -55,9 +53,8 @@ class ConfiguracionService {
       apellidoMaterno: apellidoMaternoPersona,
       telefono: telefono,
       senasParticulares: senasParticulares,
-      fotografia: fotoPersonaPath.isEmpty
-          ? null
-          : fotoPersonaPath,
+      fotografia:
+          fotoPersonaPath.isEmpty ? null : fotoPersonaPath,
     );
 
     ContactoEmergencia? contacto;
@@ -80,14 +77,14 @@ class ConfiguracionService {
 
     final agresor = Agresor(
       identificado: tieneAgresor,
-      nombre: tieneAgresor ? nombreAgresor : null,
+      nombre: tieneAgresor ? _valorONull(nombreAgresor) : null,
       apellidoPaterno:
-          tieneAgresor ? apellidoPaternoAgresor : null,
+          tieneAgresor ? _valorONull(apellidoPaternoAgresor) : null,
       apellidoMaterno:
-          tieneAgresor ? apellidoMaternoAgresor : null,
-      relacion: tieneAgresor ? relacionAgresor : null,
+          tieneAgresor ? _valorONull(apellidoMaternoAgresor) : null,
+      relacion: tieneAgresor ? _valorONull(relacionAgresor) : null,
       antecedentes:
-          tieneAgresor ? antecedentesAgresor : null,
+          tieneAgresor ? _valorONull(antecedentesAgresor) : null,
       fotografia: tieneAgresor && fotoAgresorPath.isNotEmpty
           ? fotoAgresorPath
           : null,
@@ -101,120 +98,111 @@ class ConfiguracionService {
       configuracionCompleta: true,
     );
 
-    // Guardar el objeto completo como JSON.
-    final jsonConfiguracion =
-        jsonEncode(configuracion.toMap());
-
     await _storage.write(
       key: _keyConfiguracion,
-      value: jsonConfiguracion,
+      value: jsonEncode(configuracion.toMap()),
     );
 
-    // Mantener las claves anteriores para las pantallas actuales.
-    await _storage.write(
-      key: 'nombre_persona',
-      value: nombrePersona,
+    final valores = <String, String>{
+      'nombre_persona': nombrePersona,
+      'apellido_paterno_persona': apellidoPaternoPersona,
+      'apellido_materno_persona': apellidoMaternoPersona,
+      'foto_persona_path': fotoPersonaPath,
+      'telefono': telefono,
+      'senas_particulares': senasParticulares,
+      'contacto_emergencia': contactoEmergencia,
+      'apellido_paterno_emergencia': apellidoPaternoEmergencia,
+      'apellido_materno_emergencia': apellidoMaternoEmergencia,
+      'telefono_emergencia': telefonoEmergencia,
+      'privada': privada,
+      'numero_casa': numeroCasa,
+      'codigo_postal': codigoPostal,
+      'agresor_identificado': tieneAgresor.toString(),
+      'nombre_agresor': tieneAgresor ? nombreAgresor : '',
+      'apellido_paterno_agresor':
+          tieneAgresor ? apellidoPaternoAgresor : '',
+      'apellido_materno_agresor':
+          tieneAgresor ? apellidoMaternoAgresor : '',
+      'relacion_agresor': tieneAgresor ? relacionAgresor : '',
+      'antecedentes_agresor':
+          tieneAgresor ? antecedentesAgresor : '',
+      'foto_agresor_path':
+          tieneAgresor ? fotoAgresorPath : '',
+      _keyConfiguracionCompleta: 'true',
+    };
+
+    for (final entrada in valores.entries) {
+      await _storage.write(
+        key: entrada.key,
+        value: entrada.value,
+      );
+    }
+  }
+
+  // Actualizar el agresor sin perder los demás datos del JSON.
+  static Future<void> actualizarAgresor({
+    required bool identificado,
+    required String nombre,
+    required String apellidoPaterno,
+    required String apellidoMaterno,
+    required String relacion,
+    required String antecedentes,
+    required String fotoPath,
+  }) async {
+    final agresor = Agresor(
+      identificado: identificado,
+      nombre: identificado ? _valorONull(nombre) : null,
+      apellidoPaterno:
+          identificado ? _valorONull(apellidoPaterno) : null,
+      apellidoMaterno:
+          identificado ? _valorONull(apellidoMaterno) : null,
+      relacion: identificado ? _valorONull(relacion) : null,
+      antecedentes: identificado ? _valorONull(antecedentes) : null,
+      fotografia:
+          identificado && fotoPath.isNotEmpty ? fotoPath : null,
     );
 
-    await _storage.write(
-      key: 'apellido_paterno_persona',
-      value: apellidoPaternoPersona,
+    final contenido = await _storage.read(
+      key: _keyConfiguracion,
     );
 
-    await _storage.write(
-      key: 'apellido_materno_persona',
-      value: apellidoMaternoPersona,
-    );
+    if (contenido != null && contenido.isNotEmpty) {
+      final dynamic decodificado = jsonDecode(contenido);
 
-    await _storage.write(
-      key: 'foto_persona_path',
-      value: fotoPersonaPath,
-    );
+      if (decodificado is Map<String, dynamic>) {
+        decodificado['agresor'] = agresor.toMap();
 
-    await _storage.write(
-      key: 'telefono',
-      value: telefono,
-    );
+        await _storage.write(
+          key: _keyConfiguracion,
+          value: jsonEncode(decodificado),
+        );
+      }
+    }
 
-    await _storage.write(
-      key: 'senas_particulares',
-      value: senasParticulares,
-    );
+    final valores = <String, String>{
+      'agresor_identificado': identificado.toString(),
+      'nombre_agresor': identificado ? nombre : '',
+      'apellido_paterno_agresor':
+          identificado ? apellidoPaterno : '',
+      'apellido_materno_agresor':
+          identificado ? apellidoMaterno : '',
+      'relacion_agresor': identificado ? relacion : '',
+      'antecedentes_agresor':
+          identificado ? antecedentes : '',
+      'foto_agresor_path': identificado ? fotoPath : '',
+    };
 
-    await _storage.write(
-      key: 'contacto_emergencia',
-      value: contactoEmergencia,
-    );
+    for (final entrada in valores.entries) {
+      await _storage.write(
+        key: entrada.key,
+        value: entrada.value,
+      );
+    }
+  }
 
-    await _storage.write(
-      key: 'apellido_paterno_emergencia',
-      value: apellidoPaternoEmergencia,
-    );
-
-    await _storage.write(
-      key: 'apellido_materno_emergencia',
-      value: apellidoMaternoEmergencia,
-    );
-
-    await _storage.write(
-      key: 'telefono_emergencia',
-      value: telefonoEmergencia,
-    );
-
-    await _storage.write(
-      key: 'privada',
-      value: privada,
-    );
-
-    await _storage.write(
-      key: 'numero_casa',
-      value: numeroCasa,
-    );
-
-    await _storage.write(
-      key: 'codigo_postal',
-      value: codigoPostal,
-    );
-
-    await _storage.write(
-      key: 'agresor_identificado',
-      value: tieneAgresor.toString(),
-    );
-
-    await _storage.write(
-      key: 'nombre_agresor',
-      value: nombreAgresor,
-    );
-
-    await _storage.write(
-      key: 'apellido_paterno_agresor',
-      value: apellidoPaternoAgresor,
-    );
-
-    await _storage.write(
-      key: 'apellido_materno_agresor',
-      value: apellidoMaternoAgresor,
-    );
-
-    await _storage.write(
-      key: 'relacion_agresor',
-      value: relacionAgresor,
-    );
-
-    await _storage.write(
-      key: 'antecedentes_agresor',
-      value: antecedentesAgresor,
-    );
-
-    await _storage.write(
-      key: 'foto_agresor_path',
-      value: fotoAgresorPath,
-    );
-
-    await _storage.write(
-      key: _keyConfiguracionCompleta,
-      value: 'true',
-    );
+  static String? _valorONull(String valor) {
+    final limpio = valor.trim();
+    return limpio.isEmpty ? null : limpio;
   }
 
   // Recuperar toda la configuración.
@@ -228,11 +216,9 @@ class ConfiguracionService {
     }
 
     try {
-      final Map<String, dynamic> datos =
-          jsonDecode(contenido);
-
+      final Map<String, dynamic> datos = jsonDecode(contenido);
       return Configuracion.fromMap(datos);
-    } catch (e) {
+    } catch (_) {
       return null;
     }
   }
