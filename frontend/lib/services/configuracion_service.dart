@@ -138,7 +138,77 @@ class ConfiguracionService {
       );
     }
   }
+static Future<void> actualizarCuenta({
+  required String nombre,
+  required String apellidoPaterno,
+  required String apellidoMaterno,
+  required String telefono,
+  required String senasParticulares,
+  required String fotoPath,
+  required String nombreEmergencia,
+  required String apellidoPaternoEmergencia,
+  required String apellidoMaternoEmergencia,
+  required String telefonoEmergencia,
+}) async {
+  final cliente = Cliente(
+    nombre: nombre,
+    apellidoPaterno: apellidoPaterno,
+    apellidoMaterno: apellidoMaterno,
+    telefono: telefono,
+    senasParticulares: senasParticulares,
+    fotografia: fotoPath.isEmpty ? null : fotoPath,
+  );
 
+  final hayContacto = nombreEmergencia.trim().isNotEmpty ||
+      apellidoPaternoEmergencia.trim().isNotEmpty ||
+      apellidoMaternoEmergencia.trim().isNotEmpty ||
+      telefonoEmergencia.trim().isNotEmpty;
+
+  final ContactoEmergencia? contacto = hayContacto
+      ? ContactoEmergencia(
+          nombre: nombreEmergencia,
+          apellidoPaterno: apellidoPaternoEmergencia,
+          apellidoMaterno: apellidoMaternoEmergencia,
+          telefono: telefonoEmergencia,
+        )
+      : null;
+
+  final contenido = await _storage.read(key: _keyConfiguracion);
+
+  if (contenido != null && contenido.isNotEmpty) {
+    final dynamic datos = jsonDecode(contenido);
+
+    if (datos is Map<String, dynamic>) {
+      datos['cliente'] = cliente.toMap();
+      datos['contactoEmergencia'] = contacto?.toMap();
+
+      await _storage.write(
+        key: _keyConfiguracion,
+        value: jsonEncode(datos),
+      );
+    }
+  }
+
+  final valores = <String, String>{
+    'nombre_persona': nombre,
+    'apellido_paterno_persona': apellidoPaterno,
+    'apellido_materno_persona': apellidoMaterno,
+    'telefono': telefono,
+    'senas_particulares': senasParticulares,
+    'foto_persona_path': fotoPath,
+    'contacto_emergencia': nombreEmergencia,
+    'apellido_paterno_emergencia': apellidoPaternoEmergencia,
+    'apellido_materno_emergencia': apellidoMaternoEmergencia,
+    'telefono_emergencia': telefonoEmergencia,
+  };
+
+  for (final entrada in valores.entries) {
+    await _storage.write(
+      key: entrada.key,
+      value: entrada.value,
+    );
+  }
+}
   // Actualizar el agresor sin perder los demás datos del JSON.
   static Future<void> actualizarAgresor({
     required bool identificado,

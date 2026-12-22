@@ -5,6 +5,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../configuracion/screens/configuracion_screen.dart';
 
+import '../../../services/configuracion_service.dart';
+
 class ClientesScreen extends StatefulWidget {
   final String nombrePrivada;
   final String nombrePersona;
@@ -23,6 +25,38 @@ class _ClientesScreenState extends State<ClientesScreen> {
   bool isRecording = false;
   int seconds = 0;
   Timer? timer;
+
+  String nombreCompleto = '';
+
+@override
+void initState() {
+  super.initState();
+  cargarNombrePersona();
+}
+
+Future<void> cargarNombrePersona() async {
+  try {
+    final datos = await Future.wait<String?>([
+      ConfiguracionService.obtenerDato('nombre_persona'),
+      ConfiguracionService.obtenerDato('apellido_paterno_persona'),
+      ConfiguracionService.obtenerDato('apellido_materno_persona'),
+    ]);
+
+    final nombre = [
+      datos[0],
+      datos[1],
+      datos[2],
+    ].where((dato) => dato != null && dato.trim().isNotEmpty).join(' ');
+
+    if (!mounted) return;
+
+    setState(() {
+      nombreCompleto = nombre;
+    });
+  } catch (_) {
+    // Se conserva el nombre anterior si ocurre un problema de lectura.
+  }
+}
 
   // CONFIRMAR EMERGENCIA
 
@@ -45,9 +79,16 @@ class _ClientesScreenState extends State<ClientesScreen> {
           ),
           actions: [
             TextButton(
-              onPressed: () {
-                Navigator.pop(dialogContext, false);
-              },
+              onPressed: () async {
+              await Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => const ConfiguracionScreen(),
+                ),
+              );
+
+              await cargarNombrePersona();
+            },
               child: const Text('Cancelar'),
             ),
             ElevatedButton(
@@ -221,7 +262,9 @@ class _ClientesScreenState extends State<ClientesScreen> {
                         // NOMBRE DE LA PERSONA
 
                         Text(
-                          widget.nombrePersona,
+                          nombreCompleto.isNotEmpty
+                          ? nombreCompleto
+                          : widget.nombrePersona,
                           textAlign: TextAlign.center,
                           overflow: TextOverflow.ellipsis,
                           maxLines: 1,
