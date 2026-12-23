@@ -7,6 +7,10 @@ import '../../configuracion/screens/configuracion_screen.dart';
 
 import '../../../services/configuracion_service.dart';
 
+import '../../../services/grabacion_service.dart';
+
+import 'package:flutter_foreground_task/flutter_foreground_task.dart';
+
 class ClientesScreen extends StatefulWidget {
   final String nombrePrivada;
   final String nombrePersona;
@@ -28,10 +32,26 @@ class _ClientesScreenState extends State<ClientesScreen> {
 
   String nombreCompleto = '';
 
+  StreamSubscription<void>? _suscripcionDetencion;
+  bool _procesandoEmergencia = false;
+
 @override
 void initState() {
   super.initState();
+
   cargarNombrePersona();
+
+  _suscripcionDetencion =
+      GrabacionService.eventos.listen((_) {
+    if (!mounted) return;
+
+    timer?.cancel();
+
+    setState(() {
+      isRecording = false;
+      seconds = 0;
+    });
+  });
 }
 
 Future<void> cargarNombrePersona() async {
@@ -60,56 +80,145 @@ Future<void> cargarNombrePersona() async {
 
   // CONFIRMAR EMERGENCIA
 
-  Future<void> confirmarEmergencia() async {
-    // Si ya está activo, el botón detiene la simulación.
-    if (isRecording) {
-      toggleRecording();
-      return;
+
+Future<void> confirmarEmergencia() async {
+  if (_procesandoEmergencia) return;
+
+  if (isRecording) {
+    await detenerEmergencia();
+    return;
+  }
+
+  final confirmar = await showDialog<bool>(
+    context: context,
+    barrierDismissible: false,
+    builder: (dialogContext) {
+      return AlertDialog(
+        title: const Text('Confirmar emergencia'),
+        content: const Text(
+          '¿Realmente necesitas ayuda? '
+          'Si confirmas, se iniciará el proceso de emergencia.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () {
+              Navigator.pop(dialogContext, false);
+            },
+            child: const Text('Cancelar'),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFFE53935),
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () {
+              Navigator.pop(dialogContext, true);
+            },
+            child: const Text('Sí, necesito ayuda'),
+          ),
+        ],
+      );
+    },
+  );
+
+  if (confirmar == true && mounted) {
+    await iniciarEmergencia();
+  }
+}
+
+Future<void> iniciarEmergencia() async {
+  if (_procesandoEmergencia) return;
+
+  _procesandoEmergencia = true;
+
+  try {
+    final permiso = await GrabacionService.solicitarPermiso();
+
+    if (!permiso) {
+      throw Exception('No se concedió el permiso del micrófono.');
     }
 
-    final confirmar = await showDialog<bool>(
-      context: context,
-      barrierDismissible: false,
-      builder: (dialogContext) {
-        return AlertDialog(
-          title: const Text('Confirmar emergencia'),
-          content: const Text(
-            '¿Realmente necesitas ayuda? '
-            'Si confirmas, se iniciará el proceso de emergencia.',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () async {
-              await Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => const ConfiguracionScreen(),
-                ),
-              );
+    await FlutterForegroundTask.requestNotificationPermission();
 
-              await cargarNombrePersona();
-            },
-              child: const Text('Cancelar'),
-            ),
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFE53935),
-                foregroundColor: Colors.white,
-              ),
-              onPressed: () {
-                Navigator.pop(dialogContext, true);
-              },
-              child: const Text('Sí, necesito ayuda'),
-            ),
-          ],
-        );
+    await GrabacionService.iniciarServicio();
+
+    await GrabacionService.iniciarGrabacion();
+
+    if (!mounted) return;
+
+    setState(() {
+      isRecording = true;
+      seconds = 0;
+    });
+
+    timer?.cancel();
+
+    timer = Timer.periodic(
+      const Duration(seconds: 1),
+      (_) {
+        if (mounted && isRecording) {
+          setState(() {
+            seconds++;
+          });
+        }
       },
     );
+  } catch (e) {
+    await GrabacionService.detenerGrabacion();
+    await GrabacionService.detenerServicio();
 
-    if (confirmar == true && mounted) {
-      toggleRecording();
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('No se pudo iniciar la grabación: $e'),
+        ),
+      );
     }
+  } finally {
+    _procesandoEmergencia = false;
   }
+}
+
+Future<void> detenerEmergencia() async {
+  if (_procesandoEmergencia) return;
+
+  _procesandoEmergencia = true;
+
+  try {
+    final ruta = await GrabacionService.detenerGrabacion();
+
+    await GrabacionService.detenerServicio();
+
+    timer?.cancel();
+
+    if (!mounted) return;
+
+    setState(() {
+      isRecording = false;
+    });
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          ruta != null
+              ? 'Grabación guardada correctamente.'
+              : 'Grabación detenida.',
+        ),
+      ),
+    );
+  } catch (e) {
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Error al detener la grabación: $e'),
+        ),
+      );
+    }
+  } finally {
+    _procesandoEmergencia = false;
+  }
+}
+
 
   // INICIAR Y DETENER SIMULACIÓN
 
@@ -151,11 +260,12 @@ Future<void> cargarNombrePersona() async {
         '${secs.toString().padLeft(2, '0')}';
   }
 
-  @override
+@override
   void dispose() {
-    timer?.cancel();
-    super.dispose();
-  }
+  timer?.cancel();
+  _suscripcionDetencion?.cancel();
+  super.dispose();
+}
 
   // INTERFAZ PRINCIPAL
 
@@ -217,15 +327,16 @@ Future<void> cargarNombrePersona() async {
                   ),
 
                   IconButton(
-                    onPressed: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) =>
-                              const ConfiguracionScreen(),
-                        ),
-                      );
-                    },
+                   onPressed: () async {
+                    await Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => const ConfiguracionScreen(),
+                      ),
+                    );
+
+                    await cargarNombrePersona();
+                  },
                     icon: const Icon(
                       Icons.settings_outlined,
                       color: Colors.white,

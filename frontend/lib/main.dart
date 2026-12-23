@@ -1,11 +1,24 @@
+
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter_foreground_task/flutter_foreground_task.dart';
 
 import 'features/configuracion/screens/configuracion_inicial_screen.dart';
 import 'features/clientes/screens/clientes_screen.dart';
 import 'services/configuracion_service.dart';
 
+import 'services/grabacion_service.dart';
+
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
+
+  FlutterForegroundTask.initCommunicationPort();
+
+  GrabacionService.inicializarServicio();
+
+  FlutterForegroundTask.addTaskDataCallback(
+    GrabacionService.procesarDatosTarea,
+  );
+
   runApp(const MyApp());
 }
 
@@ -83,7 +96,8 @@ class _InicioAppState extends State<InicioApp> {
           );
         }
 
-        return snapshot.data ?? const ConfiguracionInicialScreen();
+        return snapshot.data ??
+            const ConfiguracionInicialScreen();
       },
     );
   }
